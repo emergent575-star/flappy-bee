@@ -1,0 +1,45 @@
+workflows:
+  # Works with no Apple account: builds an UNSIGNED .ipa.
+  # Sign it yourself with Sideloadly / AltStore (free Apple ID) to install.
+  unsigned-ipa:
+    name: Unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build app
+        script: |
+          xcodebuild -project Buzzline.xcodeproj -target Buzzline \
+            -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package IPA
+        script: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/Buzzline.app Payload/
+          zip -qr Buzzline-unsigned.ipa Payload
+    artifacts:
+      - Buzzline-unsigned.ipa
+
+  # Needs a paid Apple Developer account connected in Codemagic
+  # (Team settings > Integrations > Developer Portal) and a bundle id you own.
+  signed-ipa:
+    name: Signed IPA (App Store / TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.example.buzzline
+    scripts:
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          xcode-project build-ipa --project Buzzline.xcodeproj --scheme Buzzline
+    artifacts:
+      - build/ios/ipa/*.ipa
