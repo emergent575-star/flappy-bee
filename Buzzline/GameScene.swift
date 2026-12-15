@@ -551,5 +551,5 @@ final class GameScene: SKScene {
 
 private extension SKAction {
     func easedOut() -> SKAction { timingMode = .easeOut; return self }
-    func easedInOut() -> SKAction { timingMode = .easeInOut; return self }
+    func easedInOut() -> SKAction { timingMode = .easeInEaseOut; return self }
 }
