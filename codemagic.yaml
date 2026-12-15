@@ -48,14 +48,21 @@ workflows:
           shoot() {
             xcrun simctl launch --terminate-running-process "$UDID" com.example.buzzline -shot "$1"
             sleep "$2"
+            xcrun simctl spawn "$UDID" launchctl list | grep -i buzzline || echo "WARNING: app not running after $1"
             xcrun simctl io "$UDID" screenshot "screenshots/$3.png"
           }
           shoot title 6 1-title
           shoot play 9 2-gameplay
           shoot play 16 3-gameplay-later
           shoot over 7 4-game-over
+      - name: Crash reports (if any)
+        script: |
+          mkdir -p screenshots
+          find ~/Library/Logs/DiagnosticReports -iname '*Buzzline*' -exec cp {} screenshots/ \; 2>/dev/null || true
+          ls screenshots
+          for f in screenshots/*.ips screenshots/*.crash; do [ -f "$f" ] && head -120 "$f"; done || true
     artifacts:
-      - screenshots/*.png
+      - screenshots/*
 
   # Needs a paid Apple Developer account connected in Codemagic
   # (Team settings > Integrations > Developer Portal) and a bundle id you own.

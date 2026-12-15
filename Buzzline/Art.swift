@@ -42,8 +42,11 @@ enum Art {
     // MARK: - Helpers
 
     static func render(_ size: CGSize, _ draw: (CGContext) -> Void) -> SKTexture {
-        let format = UIGraphicsImageRendererFormat.preferred()
+        // Plain 8-bit sRGB. The default "preferred" format can be wide-colour /
+        // extended-range on newer iPhones, which SpriteKit textures don't handle.
+        let format = UIGraphicsImageRendererFormat()
         format.opaque = false
+        format.preferredRange = .standard
         let image = UIGraphicsImageRenderer(size: size, format: format).image { draw($0.cgContext) }
         return SKTexture(image: image)
     }

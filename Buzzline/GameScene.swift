@@ -54,7 +54,7 @@ final class GameScene: SKScene {
     private var columnCap: SKTexture!
     private var pollenTexture: SKTexture!
 
-    private let sounds = SoundBank.shared
+    private lazy var sounds = SoundBank.shared
     private let flapHaptic = UIImpactFeedbackGenerator(style: .light)
     private let hitHaptic = UIImpactFeedbackGenerator(style: .heavy)
     private let tickHaptic = UISelectionFeedbackGenerator()

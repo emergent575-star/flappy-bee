@@ -2,7 +2,12 @@ import UIKit
 import SpriteKit
 
 final class GameViewController: UIViewController {
-    private var skView: SKView { view as! SKView }
+    private var skView: SKView {
+        if let v = view as? SKView { return v }
+        let v = SKView(frame: view.bounds)
+        view = v
+        return v
+    }
 
     override func loadView() {
         view = SKView()
