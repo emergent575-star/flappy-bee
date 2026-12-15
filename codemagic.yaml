@@ -22,6 +22,41 @@ workflows:
     artifacts:
       - Buzzline-unsigned.ipa
 
+  # Runs the game in the iPhone Simulator and captures screenshots.
+  screenshots:
+    name: Simulator screenshots
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build for simulator
+        script: |
+          xcodebuild -project Buzzline.xcodeproj -target Buzzline \
+            -configuration Debug -sdk iphonesimulator ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Capture screenshots
+        script: |
+          set -e
+          TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import sys,json; t=[d['identifier'] for d in json.load(sys.stdin)['devicetypes'] if d['name'].startswith('iPhone') and 'Pro' in d['name'] and 'Max' not in d['name']]; print(t[-1])")
+          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "import sys,json; r=[x['identifier'] for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; print(r[-1])")
+          UDID=$(xcrun simctl create shots "$TYPE" "$RUNTIME")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Debug-iphonesimulator/Buzzline.app
+          mkdir -p screenshots
+          shoot() {
+            xcrun simctl launch --terminate-running-process "$UDID" com.example.buzzline -shot "$1"
+            sleep "$2"
+            xcrun simctl io "$UDID" screenshot "screenshots/$3.png"
+          }
+          shoot title 6 1-title
+          shoot play 9 2-gameplay
+          shoot play 16 3-gameplay-later
+          shoot over 7 4-game-over
+    artifacts:
+      - screenshots/*.png
+
   # Needs a paid Apple Developer account connected in Codemagic
   # (Team settings > Integrations > Developer Portal) and a bundle id you own.
   signed-ipa:

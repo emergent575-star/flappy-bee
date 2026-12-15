@@ -82,6 +82,41 @@ final class GameScene: SKScene {
         buildBee()
         buildHUD()
         enterReady()
+        startScreenshotModeIfRequested()
+    }
+
+    // MARK: - Screenshot mode (launch with `-shot title|play|over`, used by CI)
+
+    private var autopilot = false
+
+    private func startScreenshotModeIfRequested() {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-shot"), i + 1 < args.count else { return }
+        switch args[i + 1] {
+        case "play":
+            run(.sequence([.wait(forDuration: 0.5), .run { [weak self] in
+                self?.autopilot = true
+                self?.startGame()
+            }]))
+        case "over":
+            if best < 31 { best = 31 }
+            run(.sequence([.wait(forDuration: 0.3), .run { [weak self] in
+                guard let self else { return }
+                self.startGame()
+                self.score = 23
+                self.scoreLabel.text = "23"
+            }]))
+        default:
+            break
+        }
+    }
+
+    /// Flaps whenever the bee drops below the next gap's centre.
+    private func runAutopilot() {
+        guard autopilot, state == .playing, velocity < 0 else { return }
+        let next = columns.first { $0.position.x + ColumnPair.capSize.width / 2 > bee.position.x - beeRadius }
+        let target = next.map { ($0.gapTop + $0.gapBottom) / 2 - 18 } ?? size.height * 0.55
+        if bee.position.y < target { flap() }
     }
 
     private func buildBackground() {
@@ -309,6 +344,7 @@ final class GameScene: SKScene {
             scrollWorld(d)
             bee.position.y = beeHome.y + sin(CGFloat(clock) * 5.5) * 9
         case .playing:
+            runAutopilot()
             scrollWorld(d)
             updateColumns(d)
             stepBee(d)
